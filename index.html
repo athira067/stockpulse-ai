@@ -1,0 +1,1205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>StockPulse AI • Stock Market Analysis & ML Prediction Dashboard</title>
+  <meta name="description" content="Advanced multi-dashboard financial analytics and machine learning stock direction prediction platform developed with Power BI and interactive web technologies.">
+  
+  <!-- CSS Stylesheet -->
+  <link rel="stylesheet" href="css/style.css">
+
+  <!-- Lucide Icons, Chart.js & Confetti -->
+  <script src="js/vendor/lucide.js"></script>
+  <script src="js/vendor/chart.umd.js"></script>
+  <script src="js/vendor/confetti.browser.js"></script>
+</head>
+<body>
+
+  <!-- ==========================================================================
+       TOP APP BAR
+       ========================================================================== -->
+  <header class="top-bar" id="app-header">
+    <div class="brand-section">
+      <div class="brand-logo-icon">
+        <i data-lucide="line-chart" style="color: #ffffff; width: 22px; height: 22px;"></i>
+      </div>
+      <div class="brand-title">
+        <h1>
+          StockPulse AI
+          <span class="badge-source" style="background: rgba(168, 85, 247, 0.2); color: #c084fc; border-color: rgba(168, 85, 247, 0.4);"><i data-lucide="database" style="width: 12px; height: 12px; vertical-align: -1px; margin-right: 3px;"></i> cleaned_stock_prices.csv</span>
+          <span class="badge-source">Power BI & ML Suite</span>
+        </h1>
+        <p class="brand-subtitle">Powered by cleaned_stock_prices.csv (310,122 Records • 61 Equities) • Cross-Asset Performance • Quant Lab</p>
+      </div>
+    </div>
+
+    <div class="market-status-bar">
+      <div class="status-pill">
+        <span class="pulse-dot"></span>
+        <span>MARKET ACTIVE • REAL-TIME FEED</span>
+      </div>
+      
+      <div class="header-actions">
+        <button class="btn-action" id="btnLaunchAnalyzer" title="Launch Stock Analyzer" style="background: rgba(6, 182, 212, 0.15); border-color: rgba(6, 182, 212, 0.4); color: #06b6d4;">
+          <i data-lucide="sparkles" style="width: 14px; height: 14px;"></i>
+          <span>Stock Analyzer</span>
+        </button>
+        <button class="btn-action" id="btnRefresh" title="Refresh Live Data">
+          <i data-lucide="rotate-cw" style="width: 14px; height: 14px;"></i>
+          <span>Sync</span>
+        </button>
+        <button class="btn-action btn-primary" id="btnExport" title="Export Dashboard Report">
+          <i data-lucide="download" style="width: 14px; height: 14px;"></i>
+          <span>Export Report</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==========================================================================
+       CONTINUOUS TICKER TAPE
+       ========================================================================== -->
+  <div class="ticker-wrap" id="ticker-bar" aria-label="Live Market Ticker">
+    <div class="ticker-track" id="ticker-track">
+      <!-- Injected dynamically by app.js -->
+    </div>
+  </div>
+
+  <!-- ==========================================================================
+       DASHBOARD TAB NAVIGATION (4 POWER BI DASHBOARDS + ARCHITECTURE)
+       ========================================================================== -->
+  <nav class="tabs-container" id="dashboard-tabs" role="tablist">
+    <button class="nav-tab active" data-tab="tab-market" id="tab-btn-market" role="tab">
+      <i data-lucide="bar-chart-3" style="width: 18px; height: 18px;"></i>
+      <span>1. Market Overview</span>
+      <span class="tab-badge">Prices & Returns</span>
+    </button>
+
+    <button class="nav-tab" data-tab="tab-compare" id="tab-btn-compare" role="tab">
+      <i data-lucide="layers" style="width: 18px; height: 18px;"></i>
+      <span>2. Company Comparison</span>
+      <span class="tab-badge">Cross-Firm Trends</span>
+    </button>
+
+    <button class="nav-tab" data-tab="tab-industry" id="tab-btn-industry" role="tab">
+      <i data-lucide="activity" style="width: 18px; height: 18px;"></i>
+      <span>3. Industry Risk & Volatility</span>
+      <span class="tab-badge">Market Fluctuations</span>
+    </button>
+
+    <button class="nav-tab" data-tab="tab-ml" id="tab-btn-ml" role="tab">
+      <i data-lucide="cpu" style="width: 18px; height: 18px;"></i>
+      <span>4. ML Model Evaluation</span>
+      <span class="tab-badge">UP / DOWN / HOLD</span>
+    </button>
+
+    <button class="nav-tab" data-tab="tab-analyzer" id="tab-btn-analyzer" role="tab">
+      <i data-lucide="sparkles" style="width: 18px; height: 18px; color: #06b6d4;"></i>
+      <span>5. AI Stock Analyzer</span>
+      <span class="tab-badge" style="background: rgba(6, 182, 212, 0.2); color: #06b6d4; border-color: rgba(6, 182, 212, 0.4);">Quant & DCF Lab</span>
+    </button>
+
+    <button class="nav-tab" data-tab="tab-specs" id="tab-btn-specs" role="tab">
+      <i data-lucide="file-code-2" style="width: 18px; height: 18px;"></i>
+      <span>6. Power BI & DAX</span>
+      <span class="tab-badge">Schema Specs</span>
+    </button>
+  </nav>
+
+  <!-- ==========================================================================
+       MAIN CONTENT CONTAINER
+       ========================================================================== -->
+  <main class="main-content">
+
+    <!-- ==========================================================================
+         TAB 1: OVERALL STOCK MARKET PERFORMANCE
+         ========================================================================== -->
+    <section class="tab-view active" id="tab-market" role="tabpanel" aria-labelledby="tab-btn-market">
+      
+      <!-- Slicer & Filter Bar -->
+      <div class="filter-bar">
+        <div class="filter-group">
+          <span class="filter-label"><i data-lucide="filter" style="width: 14px; height: 14px;"></i> Asset Filter:</span>
+          <select class="select-control" id="marketStockSelect">
+            <option value="ALL">Composite Market Index (S&P 500)</option>
+          </select>
+          <button class="btn-action" id="btnMarketAnalyzeStock" title="Launch Deep Analysis on Selected Asset" style="background: rgba(6, 182, 212, 0.15); color: #06b6d4; border-color: rgba(6, 182, 212, 0.4); font-size: 0.78rem; padding: 6px 12px;">
+            <i data-lucide="sparkles" style="width: 13px; height: 13px;"></i>
+            <span>Deep Analyze</span>
+          </button>
+        </div>
+
+        <div class="filter-group">
+          <span class="filter-label"><i data-lucide="calendar" style="width: 14px; height: 14px;"></i> Time Horizon:</span>
+          <div class="btn-pill-group" id="range-slicers">
+            <button class="btn-pill" data-range="1M">1M</button>
+            <button class="btn-pill" data-range="3M">3M</button>
+            <button class="btn-pill active" data-range="1Y">1Y</button>
+            <button class="btn-pill" data-range="ALL">ALL</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- KPI Metrics Grid -->
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-header">
+            <span class="kpi-title">Current Index / Price</span>
+            <div class="kpi-icon-wrap"><i data-lucide="dollar-sign" style="width: 18px; height: 18px;"></i></div>
+          </div>
+          <div class="kpi-value mono" id="kpiPrice">$188.45</div>
+          <div class="kpi-footer">
+            <span class="trend-badge bull" id="kpiChange">
+              <i data-lucide="trending-up" style="width: 12px; height: 12px;"></i> +1.88% Today
+            </span>
+            <span class="kpi-subtext">vs Prev Session</span>
+          </div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-header">
+            <span class="kpi-title">Total Trading Volume</span>
+            <div class="kpi-icon-wrap"><i data-lucide="bar-chart-2" style="width: 18px; height: 18px;"></i></div>
+          </div>
+          <div class="kpi-value mono" id="kpiVolume">145.2M</div>
+          <div class="kpi-footer">
+            <span class="trend-badge bull">
+              <i data-lucide="arrow-up" style="width: 12px; height: 12px;"></i> +5.4%
+            </span>
+            <span class="kpi-subtext">30-Day Moving Avg</span>
+          </div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-header">
+            <span class="kpi-title">Period High / Low</span>
+            <div class="kpi-icon-wrap"><i data-lucide="arrow-up-down" style="width: 18px; height: 18px;"></i></div>
+          </div>
+          <div class="kpi-value mono" id="kpiHighLow" style="font-size: 1.45rem;">$192.30 / $184.10</div>
+          <div class="kpi-footer">
+            <span class="trend-badge neutral">Range: 4.45%</span>
+            <span class="kpi-subtext">Intraday Spread</span>
+          </div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-header">
+            <span class="kpi-title">Period Cumulative Return</span>
+            <div class="kpi-icon-wrap"><i data-lucide="percent" style="width: 18px; height: 18px;"></i></div>
+          </div>
+          <div class="kpi-value mono bull" id="kpiReturn">+21.4%</div>
+          <div class="kpi-footer">
+            <span class="trend-badge bull">Bullish Trend</span>
+            <span class="kpi-subtext">Annualized Alpha</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Charts Row -->
+      <div class="dashboard-row">
+        <!-- Main Price & Volume Trend -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <h2 class="card-title">Historical Closing Prices & Trading Volume</h2>
+              <p class="card-desc">Interactive dual-axis time series with volume spikes and moving trendlines</p>
+            </div>
+            <div class="card-actions">
+              <span class="badge-source">Dual Axis • Synchronized</span>
+            </div>
+          </div>
+          <div class="chart-container" style="height: 380px;">
+            <canvas id="chartMarketTrend"></canvas>
+          </div>
+        </div>
+
+        <!-- Return Distribution -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <h2 class="card-title">Daily Percentage Returns Distribution</h2>
+              <p class="card-desc">Frequency histogram of session returns across trading days</p>
+            </div>
+          </div>
+          <div class="chart-container" style="height: 380px;">
+            <canvas id="chartReturnDist"></canvas>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ==========================================================================
+         TAB 2: COMPANY COMPARISON DASHBOARD
+         ========================================================================== -->
+    <section class="tab-view" id="tab-compare" role="tabpanel" aria-labelledby="tab-btn-compare">
+      
+      <!-- Company Slicer Bar -->
+      <div class="filter-bar">
+        <div class="filter-group">
+          <span class="filter-label"><i data-lucide="check-square" style="width: 14px; height: 14px;"></i> Select Companies to Compare:</span>
+          <div class="btn-pill-group" id="companyPillsContainer">
+            <!-- Injected by app.js -->
+          </div>
+        </div>
+        <div class="kpi-subtext">Click badges to toggle stocks in real-time</div>
+      </div>
+
+      <!-- Comparison Chart Row -->
+      <div class="dashboard-row">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <h2 class="card-title">Normalized Relative Stock Price Movements (Base 100)</h2>
+              <p class="card-desc">Indexed comparative performance tracking momentum across selected equities</p>
+            </div>
+          </div>
+          <div class="chart-container" style="height: 360px;">
+            <canvas id="chartCompanyCompare"></canvas>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <h2 class="card-title">Yearly Returns Comparison (2021 - 2025)</h2>
+              <p class="card-desc">Annual percentage return benchmarks side-by-side</p>
+            </div>
+          </div>
+          <div class="chart-container" style="height: 360px;">
+            <canvas id="chartYearlyReturns"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Risk vs Return & Performance Matrix -->
+      <div class="dashboard-row">
+        <!-- Risk vs Return Scatter -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <h2 class="card-title">Risk vs. Return Positioning Matrix</h2>
+              <p class="card-desc">Annualized Volatility (Risk) vs. Yearly Performance (Alpha)</p>
+            </div>
+          </div>
+          <div class="chart-container" style="height: 340px;">
+            <canvas id="chartRiskScatter"></canvas>
+          </div>
+        </div>
+
+        <!-- Performance Trends Matrix Table -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <h2 class="card-title">Company Fundamentals & Metrics Matrix</h2>
+              <p class="card-desc">Valuation multiples, Beta, and Multi-Year Returns</p>
+            </div>
+          </div>
+          <div class="table-responsive" style="max-height: 340px;">
+            <table class="custom-table">
+              <thead>
+                <tr>
+                  <th>Company</th>
+                  <th>Price</th>
+                  <th>1D Chg</th>
+                  <th>Mkt Cap</th>
+                  <th>P/E</th>
+                  <th>Beta</th>
+                  <th>Vol.</th>
+                  <th>2024 Ret</th>
+                  <th>2025 YTD</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="compareTableBody">
+                <!-- Injected by app.js -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ==========================================================================
+         TAB 3: INDUSTRY VOLATILITY & MARKET RISK DASHBOARD
+         ========================================================================== -->
+    <section class="tab-view" id="tab-industry" role="tabpanel" aria-labelledby="tab-btn-industry">
+      
+      <!-- Industry KPIs -->
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-header">
+            <span class="kpi-title">Highest Volume Sector</span>
+            <div class="kpi-icon-wrap"><i data-lucide="layers" style="width: 18px; height: 18px;"></i></div>
+          </div>
+          <div class="kpi-value">Info Tech</div>
+          <div class="kpi-footer">
+            <span class="trend-badge bull">38.5% Total Share</span>
+            <span class="kpi-subtext">$18.4B Daily Flow</span>
+          </div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-header">
+            <span class="kpi-title">Most Volatile Sector</span>
+            <div class="kpi-icon-wrap"><i data-lucide="zap" style="width: 18px; height: 18px;"></i></div>
+          </div>
+          <div class="kpi-value bear">Consumer Disc.</div>
+          <div class="kpi-footer">
+            <span class="trend-badge bear">34.2% Volatility</span>
+            <span class="kpi-subtext">3.95% Daily Spread</span>
+          </div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-header">
+            <span class="kpi-title">Defensive Anchor</span>
+            <div class="kpi-icon-wrap"><i data-lucide="shield-check" style="width: 18px; height: 18px;"></i></div>
+          </div>
+          <div class="kpi-value bull">Health Care</div>
+          <div class="kpi-footer">
+            <span class="trend-badge bull">Risk Score: 32/100</span>
+            <span class="kpi-subtext">14.5% Volatility</span>
+          </div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-header">
+            <span class="kpi-title">Market Risk Index (VIX)</span>
+            <div class="kpi-icon-wrap"><i data-lucide="gauge" style="width: 18px; height: 18px;"></i></div>
+          </div>
+          <div class="kpi-value mono bull">14.82</div>
+          <div class="kpi-footer">
+            <span class="trend-badge bull">Low-Moderate Regimen</span>
+            <span class="kpi-subtext">-3.1% this week</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Industry Charts Row -->
+      <div class="dashboard-row equal-split">
+        <!-- Sector Volume Share -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <h2 class="card-title">Industry-Wise Trading Volume Allocation</h2>
+              <p class="card-desc">Capital distribution and dollar liquidity across major market sectors</p>
+            </div>
+          </div>
+          <div class="chart-container" style="height: 340px;">
+            <canvas id="chartIndustryVolume"></canvas>
+          </div>
+        </div>
+
+        <!-- Volatility & High-Low Spread -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <h2 class="card-title">Industry Volatility & High-Low Spread Difference</h2>
+              <p class="card-desc">Quantifying daily price oscillation and dispersion to manage risk exposure</p>
+            </div>
+          </div>
+          <div class="chart-container" style="height: 340px;">
+            <canvas id="chartIndustryVolatility"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Industry Breakdown Table -->
+      <div class="card" style="margin-top: 22px;">
+        <div class="card-header">
+          <div class="card-title-group">
+            <h2 class="card-title">Industry Risk Analysis & Advance/Decline Profiles</h2>
+            <p class="card-desc">Comprehensive sector table with volatility rankings and leading market drivers</p>
+          </div>
+        </div>
+        <div class="table-responsive">
+          <table class="custom-table">
+            <thead>
+              <tr>
+                <th>Sector Name</th>
+                <th>Trading Volume (Share %)</th>
+                <th>Price Volatility (Ann. %)</th>
+                <th>Avg High-Low Spread</th>
+                <th>Risk Composite Score</th>
+                <th>A/D Ratio</th>
+                <th>Key Component Leaders</th>
+              </tr>
+            </thead>
+            <tbody id="industryTableBody">
+              <!-- Injected by app.js -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ==========================================================================
+         TAB 4: MACHINE LEARNING MODEL EVALUATION DASHBOARD
+         ========================================================================== -->
+    <section class="tab-view" id="tab-ml" role="tabpanel" aria-labelledby="tab-btn-ml">
+      
+      <!-- ML Hero Banner -->
+      <div class="ml-hero-banner">
+        <div class="ml-hero-info">
+          <h2>
+            <i data-lucide="brain-circuit" style="color: var(--primary-light);"></i>
+            Machine Learning Directional Predictive Engine
+            <span class="ml-tag">1-Day Direction: UP / DOWN / HOLD</span>
+          </h2>
+          <p>
+            Evaluates predictive power, precision, recall, and F1-score across 12,450 out-of-sample forward predictions.
+            Trained on engineered technical momentum (RSI, MACD), volatility regime estimators, and volume anomalies.
+          </p>
+        </div>
+
+        <div class="ml-kpi-pill">
+          <div class="ml-stat-chip">
+            <div class="chip-label">Accuracy</div>
+            <div class="chip-value bull">76.4%</div>
+          </div>
+          <div class="ml-stat-chip">
+            <div class="chip-label">Macro F1-Score</div>
+            <div class="chip-value" style="color: var(--primary-light);">76.9%</div>
+          </div>
+          <div class="ml-stat-chip">
+            <div class="chip-label">Strategy Return</div>
+            <div class="chip-value bull">+34.8%</div>
+          </div>
+          <div class="ml-stat-chip">
+            <div class="chip-label">Benchmark Return</div>
+            <div class="chip-value">+18.2%</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Confusion Matrix & Class Breakdown -->
+      <div class="dashboard-row equal-split">
+        
+        <!-- Confusion Matrix Card -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <h2 class="card-title">Prediction Confusion Matrix</h2>
+              <p class="card-desc">Actual vs. Model Predicted Class distributions across 12,450 samples</p>
+            </div>
+            <span class="badge-source">Diagonal = True Positives</span>
+          </div>
+          
+          <div class="confusion-matrix-box" id="confusionMatrixGrid">
+            <!-- Injected by app.js -->
+          </div>
+
+          <div style="font-size: 0.76rem; color: var(--text-dim); margin-top: 10px; display: flex; gap: 14px;">
+            <span><strong style="color: #10b981;">Green Diagonal:</strong> High Prediction Accuracy</span>
+            <span><strong style="color: #f43f5e;">Red Off-Diagonal:</strong> Misclassifications</span>
+          </div>
+        </div>
+
+        <!-- Class Breakdown Performance -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <h2 class="card-title">Directional Performance Metrics Breakdown</h2>
+              <p class="card-desc">Detailed Precision, Recall, F1-Score, and Next-Day Return by Class</p>
+            </div>
+          </div>
+          
+          <div class="table-responsive">
+            <table class="custom-table">
+              <thead>
+                <tr>
+                  <th>Signal Class</th>
+                  <th>Precision</th>
+                  <th>Recall</th>
+                  <th>F1-Score</th>
+                  <th>Count</th>
+                  <th>Avg Next-Day Return</th>
+                  <th>Win Rate</th>
+                </tr>
+              </thead>
+              <tbody id="mlClassMetricsBody">
+                <!-- Injected by app.js -->
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Cumulative Backtest Chart -->
+          <div style="margin-top: 18px;">
+            <div style="font-size: 0.82rem; font-weight: 600; color: #ffffff; margin-bottom: 6px;">
+              Cumulative Strategy Equity (ML Signal vs Buy & Hold)
+            </div>
+            <div class="chart-container" style="height: 180px;">
+              <canvas id="chartMlBacktest"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Return Distributions & Live Simulator Sandbox -->
+      <div class="dashboard-row">
+        <!-- Next Day Return Distribution Chart -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <h2 class="card-title">Realized Next-Day Return by Model Signal</h2>
+              <p class="card-desc">Validates positive drift when model predicts UP vs negative drift when model predicts DOWN</p>
+            </div>
+          </div>
+          <div class="chart-container" style="height: 320px;">
+            <canvas id="chartMlNextReturns"></canvas>
+          </div>
+        </div>
+
+        <!-- Live Model Inference Simulator Widget -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <h2 class="card-title">Interactive Inference Sandbox</h2>
+              <p class="card-desc">Adjust technical indicators to simulate real-time model signal generation</p>
+            </div>
+            <span class="badge-source">Simulated XGBoost</span>
+          </div>
+
+          <div class="ml-simulator-panel">
+            <div class="sim-slider-row">
+              <div class="sim-control">
+                <label><span>RSI (14-Period):</span> <strong id="simRsiVal" class="mono">68</strong></label>
+                <input type="range" class="sim-slider" id="simRsi" min="15" max="85" value="68">
+              </div>
+
+              <div class="sim-control">
+                <label><span>MACD Hist:</span> <strong id="simMacdVal" class="mono">+1.5</strong></label>
+                <input type="range" class="sim-slider" id="simMacd" min="-30" max="30" value="15">
+              </div>
+
+              <div class="sim-control">
+                <label><span>Volatility %:</span> <strong id="simVolVal" class="mono">22%</strong></label>
+                <input type="range" class="sim-slider" id="simVol" min="10" max="60" value="22">
+              </div>
+
+              <div class="sim-control">
+                <label><span>Volume Spike:</span> <strong id="simVolRatioVal" class="mono">1.8x</strong></label>
+                <input type="range" class="sim-slider" id="simVolRatio" min="5" max="40" value="18">
+              </div>
+            </div>
+
+            <!-- Model Output Box -->
+            <div class="sim-output-box">
+              <div>
+                <div class="kpi-subtext">Generated ML Signal:</div>
+                <div class="sim-pred-badge trend-badge bull" id="simPredBadge">
+                  <i data-lucide="arrow-up-right"></i> UP (BULLISH)
+                </div>
+              </div>
+
+              <div>
+                <div class="kpi-subtext">Confidence Level:</div>
+                <strong class="mono" id="simPredProb" style="color: var(--primary-light); font-size: 1.1rem;">86% Confidence</strong>
+              </div>
+
+              <div>
+                <div class="kpi-subtext">Expected Next-Day Return:</div>
+                <strong class="mono bull" id="simPredReturn" style="font-size: 1.1rem;">+1.75%</strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sample Live Predictions Log -->
+          <div style="margin-top: 16px;">
+            <div style="font-size: 0.8rem; font-weight: 600; color: #ffffff; margin-bottom: 8px;">
+              Recent Test Out-of-Sample Predictions (AAPL_FINAL_predictions)
+            </div>
+            <div class="table-responsive" style="max-height: 180px;">
+              <table class="custom-table" style="font-size: 0.78rem;">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Ticker</th>
+                    <th>Predicted</th>
+                    <th>Confidence</th>
+                    <th>Actual</th>
+                    <th>Next-Day Ret</th>
+                    <th>Outcome</th>
+                  </tr>
+                </thead>
+                <tbody id="recentPredictionsBody">
+                  <!-- Injected by app.js -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ==========================================================================
+         TAB 5: DEEP STOCK ANALYZER & QUANT LAB
+         ========================================================================== -->
+    <section class="tab-view" id="tab-analyzer" role="tabpanel" aria-labelledby="tab-btn-analyzer">
+      
+      <!-- Top Interactive Analysis Control Deck -->
+      <div class="analyzer-header-panel">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 14px;">
+          <div>
+            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap;">
+              <span class="badge-source" style="background: rgba(168, 85, 247, 0.2); color: #c084fc; border-color: rgba(168, 85, 247, 0.45); font-weight: 600;">
+                <i data-lucide="database" style="width: 12px; height: 12px; vertical-align: -1px; margin-right: 3px;"></i> Dataset: cleaned_stock_prices.csv (310,122 Records • 61 Equities • 2000–2025)
+              </span>
+              <span class="badge-source" style="background: rgba(6, 182, 212, 0.2); color: #06b6d4; border-color: rgba(6, 182, 212, 0.4);">
+                Interactive Diagnostic Engine
+              </span>
+              <span class="badge-source" style="background: rgba(16, 185, 129, 0.15); color: #10b981; border-color: rgba(16, 185, 129, 0.3);">
+                Multi-Stage DCF & Technical Breakout
+              </span>
+            </div>
+            <h2 style="font-size: 1.45rem; color: #ffffff; display: flex; align-items: center; gap: 10px;">
+              <i data-lucide="sparkles" style="color: #06b6d4; width: 22px; height: 22px;"></i>
+              Deep Stock Analyzer & Quantitative Valuation Studio
+            </h2>
+            <p style="font-size: 0.82rem; color: var(--text-muted); margin-top: 4px;">
+              Perform automated institutional-grade financial diagnostics, DCF intrinsic value sensitivity, indicator overlays, and Monte Carlo scenario stress-testing across all 61 equities from <strong style="color: var(--cyan);">cleaned_stock_prices.csv</strong>.
+            </p>
+          </div>
+
+          <!-- Quick Actions -->
+          <div style="display: flex; gap: 8px;">
+            <button class="btn-action" id="btnExportAnalysis" title="Export Full Analysis Report">
+              <i data-lucide="printer" style="width: 14px; height: 14px;"></i>
+              <span>Print Brief</span>
+            </button>
+            <button class="btn-action" id="btnCopyAnalysis" title="Copy Executive Summary to Clipboard">
+              <i data-lucide="copy" style="width: 14px; height: 14px;"></i>
+              <span>Copy Summary</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Quick Ticker Preset Chips -->
+        <div style="margin-top: 14px;">
+          <div style="font-size: 0.72rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px;">
+            Quick Equities Preset from cleaned_stock_prices.csv:
+          </div>
+          <div class="ticker-preset-chips" id="analyzerPresetChips">
+            <button class="btn-chip active" data-ticker="AAPL">AAPL (Apple)</button>
+            <button class="btn-chip" data-ticker="NVDA">NVDA (NVIDIA)</button>
+            <button class="btn-chip" data-ticker="TSLA">TSLA (Tesla)</button>
+            <button class="btn-chip" data-ticker="MSFT">MSFT (Microsoft)</button>
+            <button class="btn-chip" data-ticker="AMZN">AMZN (Amazon)</button>
+            <button class="btn-chip" data-ticker="GOOGL">GOOGL (Alphabet)</button>
+            <button class="btn-chip" data-ticker="AMD">AMD (Advanced Micro)</button>
+            <button class="btn-chip" data-ticker="NFLX">NFLX (Netflix)</button>
+            <button class="btn-chip" data-ticker="JPM">JPM (JPMorgan)</button>
+            <button class="btn-chip" data-ticker="KO">KO (Coca-Cola)</button>
+          </div>
+        </div>
+
+        <!-- Control Inputs Grid -->
+        <div class="analyzer-control-grid">
+          <div class="analyzer-control-group">
+            <label><i data-lucide="search" style="width: 13px; height: 13px;"></i> Select or Enter Stock:</label>
+            <div class="ticker-search-wrap">
+              <select class="select-control" id="analyzerStockSelect" style="flex: 1;">
+                <!-- Populated dynamically -->
+              </select>
+              <input type="text" class="input-control" id="analyzerCustomTickerInput" placeholder="e.g. AMD" style="max-width: 95px;" maxlength="6" title="Enter any ticker symbol">
+              <button class="btn-action" id="btnCustomTickerGo" title="Load Custom Ticker" style="padding: 0 12px; font-weight: 700;">GO</button>
+            </div>
+          </div>
+
+          <div class="analyzer-control-group">
+            <label><i data-lucide="sliders" style="width: 13px; height: 13px;"></i> Diagnostic Focus:</label>
+            <select class="select-control" id="analyzerFocusSelect">
+              <option value="comprehensive">360° Comprehensive Quant & Valuation</option>
+              <option value="technicals">Technical Breakout & Trend Momentum</option>
+              <option value="valuation">Fundamental Health & DCF Fair Value</option>
+              <option value="risk">Risk, Volatility & Scenario Stress-Test</option>
+            </select>
+          </div>
+
+          <div class="analyzer-control-group">
+            <label><i data-lucide="clock" style="width: 13px; height: 13px;"></i> Analysis Horizon:</label>
+            <select class="select-control" id="analyzerHorizonSelect">
+              <option value="short">Short-Term Swing (1 – 4 Weeks)</option>
+              <option value="medium" selected>Medium-Term Trend (1 – 6 Months)</option>
+              <option value="long">Long-Term Investment (1 – 3 Years)</option>
+            </select>
+          </div>
+
+          <div class="analyzer-control-group">
+            <label><i data-lucide="shield" style="width: 13px; height: 13px;"></i> Risk Profile:</label>
+            <select class="select-control" id="analyzerRiskSelect">
+              <option value="balanced" selected>Balanced (Growth & Quality)</option>
+              <option value="conservative">Conservative (Capital Preservation)</option>
+              <option value="aggressive">Aggressive (Maximum Alpha)</option>
+            </select>
+          </div>
+
+          <div class="analyzer-control-group">
+            <button class="btn-run-analysis" id="btnRunAnalysis">
+              <i data-lucide="zap" style="width: 18px; height: 18px;"></i>
+              <span>⚡ Run Live Analysis</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live Computing Animation Overlay -->
+      <div class="analyzing-overlay" id="analyzingOverlay">
+        <div class="analyzing-spinner-row">
+          <div class="quant-radar-spinner"></div>
+          <div>
+            <h3 style="font-size: 1.15rem; color: #ffffff; display: flex; align-items: center; gap: 8px;">
+              <span>Computing Quantitative Diagnostics for</span>
+              <span id="analyzingTickerTitle" class="mono" style="color: var(--cyan);">AAPL</span>...
+            </h3>
+            <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 3px;" id="analyzingStatusMsg">
+              Scanning historical trading sessions and evaluating multi-factor valuation algorithms...
+            </p>
+          </div>
+        </div>
+
+        <div class="progress-track">
+          <div class="progress-fill" id="analysisProgressFill"></div>
+        </div>
+
+        <div class="telemetry-steps-list">
+          <div class="telemetry-step active" id="telemetryStep1">
+            <i data-lucide="check-circle-2"></i>
+            <span>1. Historical Order Flow</span>
+          </div>
+          <div class="telemetry-step" id="telemetryStep2">
+            <i data-lucide="check-circle-2"></i>
+            <span>2. Technical Indicators (RSI, EMA, ATR)</span>
+          </div>
+          <div class="telemetry-step" id="telemetryStep3">
+            <i data-lucide="check-circle-2"></i>
+            <span>3. Multi-Stage DCF Valuation</span>
+          </div>
+          <div class="telemetry-step" id="telemetryStep4">
+            <i data-lucide="check-circle-2"></i>
+            <span>4. Monte Carlo Risk & VaR</span>
+          </div>
+          <div class="telemetry-step" id="telemetryStep5">
+            <i data-lucide="check-circle-2"></i>
+            <span>5. AI Scorecard & Signals</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Analysis Results Deck (Container populated by analysis engine) -->
+      <div id="analysisResultsDeck">
+        
+        <!-- Executive Verdict Hero Card -->
+        <div class="verdict-hero-card">
+          <!-- Circular SVG Score Meter -->
+          <div class="score-circle-wrapper">
+            <svg class="score-svg" viewBox="0 0 100 100">
+              <defs>
+                <linearGradient id="scoreGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#06b6d4" />
+                  <stop offset="50%" stop-color="#6366f1" />
+                  <stop offset="100%" stop-color="#10b981" />
+                </linearGradient>
+              </defs>
+              <circle class="score-circle-bg" cx="50" cy="50" r="42"></circle>
+              <circle class="score-circle-bar" id="scoreCircleBar" cx="50" cy="50" r="42"></circle>
+            </svg>
+            <div class="score-inner-text">
+              <div class="score-number" id="analyzerScoreNum">88</div>
+              <div class="score-label">Quant Score</div>
+            </div>
+          </div>
+
+          <!-- Company Details & Verdict -->
+          <div class="verdict-details-col">
+            <h2>
+              <span id="analyzerCompanyName">Apple Inc.</span>
+              <span class="mono" id="analyzerCompanyTicker" style="color: var(--primary-light); font-size: 1.15rem;">AAPL</span>
+              <span class="verdict-pill-badge bull" id="analyzerVerdictBadge">
+                <i data-lucide="shield-check" style="width: 14px; height: 14px;"></i>
+                <span id="analyzerVerdictText">STRONG BUY</span>
+              </span>
+            </h2>
+
+            <div class="verdict-meta-row">
+              <div class="verdict-meta-item">
+                <span>Sector:</span>
+                <strong id="analyzerSector">Information Technology</strong>
+              </div>
+              <div class="verdict-meta-item">
+                <span>Current Price:</span>
+                <strong class="mono" id="analyzerPrice">$232.40</strong>
+                <span class="trend-badge bull" id="analyzerChange" style="font-size: 0.72rem; padding: 2px 6px;">+1.88%</span>
+              </div>
+              <div class="verdict-meta-item">
+                <span>Market Cap:</span>
+                <strong class="mono" id="analyzerMarketCap">$3.54T</strong>
+              </div>
+              <div class="verdict-meta-item">
+                <span>Beta:</span>
+                <strong class="mono" id="analyzerBeta">1.08</strong>
+              </div>
+              <div class="verdict-meta-item">
+                <span>52W High/Low:</span>
+                <strong class="mono" id="analyzer52W">$237.23 / $164.08</strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- 12-Month Targets & Implied Returns -->
+          <div class="verdict-targets-col">
+            <div class="target-stat-box" style="border-color: rgba(6, 182, 212, 0.4); background: rgba(6, 182, 212, 0.08);">
+              <div class="target-stat-label">12M Base Target</div>
+              <div class="target-stat-val mono" id="analyzerBaseTarget" style="color: #38bdf8;">$268.00</div>
+              <div class="kpi-subtext bull" id="analyzerBaseReturn" style="font-weight: 600; margin-top: 2px;">+15.3% Upside</div>
+            </div>
+
+            <div class="target-stat-box" style="border-color: rgba(16, 185, 129, 0.4); background: rgba(16, 185, 129, 0.08);">
+              <div class="target-stat-label">Bull Scenario</div>
+              <div class="target-stat-val mono" id="analyzerBullTarget" style="color: #10b981;">$295.00</div>
+              <div class="kpi-subtext" id="analyzerBullReturn" style="color: #6ee7b7; font-weight: 600; margin-top: 2px;">+26.9% Upside</div>
+            </div>
+
+            <div class="target-stat-box" style="border-color: rgba(244, 63, 94, 0.3); background: rgba(244, 63, 94, 0.05);">
+              <div class="target-stat-label">Bear Scenario</div>
+              <div class="target-stat-val mono" id="analyzerBearTarget" style="color: #f43f5e;">$205.00</div>
+              <div class="kpi-subtext" id="analyzerBearReturn" style="color: #fda4af; font-weight: 600; margin-top: 2px;">-11.8% Downside</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Row 1: Technical & Momentum Breakout vs 5-Pillar Factor Radar -->
+        <div class="dashboard-row" style="grid-template-columns: 1.6fr 1.1fr;">
+          <!-- Left: Technical Price Chart with Indicator Toggles -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title-group">
+                <h2 class="card-title">Technical Momentum & Moving Average Indicators</h2>
+                <p class="card-desc">Interactive dynamic overlays with Support/Resistance pivots</p>
+              </div>
+
+              <!-- Indicator Toggles Toolbar -->
+              <div class="toggle-pills-wrap" id="technicalToggles">
+                <button class="btn-toggle-indicator active" data-toggle="showEma20" id="btnToggleEma20">
+                  <i data-lucide="check"></i> <span>EMA 20</span>
+                </button>
+                <button class="btn-toggle-indicator active" data-toggle="showEma50" id="btnToggleEma50">
+                  <i data-lucide="check"></i> <span>EMA 50</span>
+                </button>
+                <button class="btn-toggle-indicator active" data-toggle="showBollinger" id="btnToggleBollinger">
+                  <i data-lucide="check"></i> <span>Bollinger Bands</span>
+                </button>
+                <button class="btn-toggle-indicator active" data-toggle="showPivots" id="btnTogglePivots">
+                  <i data-lucide="check"></i> <span>Key Pivots</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Main Price Overlay Chart -->
+            <div class="chart-container" style="height: 270px;">
+              <canvas id="chartAnalysisTechnical"></canvas>
+            </div>
+
+            <!-- Sub Chart: RSI 14-period -->
+            <div style="margin-top: 12px; border-top: 1px solid var(--border-subtle); padding-top: 10px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                <span style="font-size: 0.74rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase;">
+                  RSI (14) Momentum Oscillator
+                </span>
+                <span class="mono" id="analyzerRsiBadge" style="font-size: 0.78rem; font-weight: 700; color: #818cf8;">
+                  RSI: 58.4 (Neutral Bullish)
+                </span>
+              </div>
+              <div class="chart-container" style="height: 100px;">
+                <canvas id="chartAnalysisRsi"></canvas>
+              </div>
+            </div>
+
+            <!-- Readout pills -->
+            <div style="display: flex; gap: 12px; margin-top: 12px; flex-wrap: wrap;">
+              <div class="status-pill" style="font-size: 0.74rem; padding: 4px 10px;">
+                <span>EMA Alignment:</span> <strong id="analyzerEmaStatus" style="color: #10b981;">Golden Cross Active (EMA 50 > EMA 200)</strong>
+              </div>
+              <div class="status-pill" style="font-size: 0.74rem; padding: 4px 10px;">
+                <span>MACD Momentum:</span> <strong id="analyzerMacdStatus" style="color: var(--cyan);">+1.42 (Bullish Expansion)</strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: 5-Pillar Factor Radar & Breakdown -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title-group">
+                <h2 class="card-title">5-Pillar Quantitative Factor Matrix</h2>
+                <p class="card-desc">Comparative radar benchmarked against sector median</p>
+              </div>
+            </div>
+
+            <div class="chart-container" style="height: 250px;">
+              <canvas id="chartAnalysisRadar"></canvas>
+            </div>
+
+            <!-- Factor Score Progress Bars -->
+            <div class="factor-bars-list" id="factorBarsList">
+              <!-- Injected by app.js -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Row 2: Intrinsic DCF Valuation Sandbox vs Risk Stress Testing -->
+        <div class="dashboard-row equal-split">
+          <!-- Left: DCF Interactive Fair Value Calculator -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title-group">
+                <h2 class="card-title">Multi-Stage Discounted Cash Flow (DCF) Calculator</h2>
+                <p class="card-desc">Adjust growth assumptions to calculate intrinsic fair value in real-time</p>
+              </div>
+              <span class="badge-source" style="background: rgba(99, 102, 241, 0.2); color: var(--primary-light);">
+                Dynamic DCF
+              </span>
+            </div>
+
+            <div class="dcf-calculator-panel">
+              <!-- Sliders -->
+              <div class="dcf-interactive-grid">
+                <div class="dcf-slider-card">
+                  <label>
+                    <span>5Y FCF Growth Rate:</span>
+                    <strong id="dcfGrowthVal" class="mono">11.5%</strong>
+                  </label>
+                  <input type="range" class="custom-slider" id="dcfGrowthSlider" min="2" max="35" step="0.5" value="11.5">
+                </div>
+
+                <div class="dcf-slider-card">
+                  <label>
+                    <span>Discount Rate (WACC):</span>
+                    <strong id="dcfDiscountVal" class="mono">8.5%</strong>
+                  </label>
+                  <input type="range" class="custom-slider" id="dcfDiscountSlider" min="5" max="15" step="0.25" value="8.5">
+                </div>
+
+                <div class="dcf-slider-card">
+                  <label>
+                    <span>Terminal Multiple:</span>
+                    <strong id="dcfTerminalVal" class="mono">28.0x</strong>
+                  </label>
+                  <input type="range" class="custom-slider" id="dcfTerminalSlider" min="10" max="45" step="1" value="28">
+                </div>
+              </div>
+
+              <!-- DCF Banner Output -->
+              <div class="dcf-result-banner">
+                <div class="dcf-result-item">
+                  <span class="label">Model Fair Value</span>
+                  <span class="val mono" id="dcfFairValue" style="color: var(--cyan);">$258.40</span>
+                </div>
+                <div class="dcf-result-item">
+                  <span class="label">Current Market Price</span>
+                  <span class="val mono" id="dcfCurrentPrice">$232.40</span>
+                </div>
+                <div class="dcf-result-item">
+                  <span class="label">Margin of Safety</span>
+                  <span class="val mono bull" id="dcfMarginSafety">+11.2%</span>
+                </div>
+                <div class="dcf-result-item">
+                  <span class="label">Valuation Status</span>
+                  <span class="trend-badge bull" id="dcfValuationBadge" style="font-size: 0.85rem; padding: 4px 10px;">
+                    UNDERVALUED
+                  </span>
+                </div>
+              </div>
+
+              <!-- DCF Sub-Components Table -->
+              <div style="font-size: 0.78rem; color: var(--text-muted); display: flex; justify-content: space-between; border-top: 1px solid var(--border-subtle); padding-top: 10px;">
+                <span>PV of 5Y Free Cash Flow: <strong class="mono" id="dcfPvFcfSum" style="color: #ffffff;">$432.8B</strong></span>
+                <span>Terminal Value PV: <strong class="mono" id="dcfTerminalSum" style="color: #ffffff;">$3,495.2B</strong></span>
+                <span>Implied Enterprise Value: <strong class="mono" id="dcfEnterpriseVal" style="color: var(--primary-light);">$3,928.0B</strong></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Monte Carlo & Risk Stress Testing -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title-group">
+                <h2 class="card-title">Monte Carlo Scenario Projections & Risk Diagnostics</h2>
+                <p class="card-desc">Probabilistic outcome distribution under volatile market regimes</p>
+              </div>
+            </div>
+
+            <!-- Risk Metrics Grid -->
+            <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px;">
+              <div class="target-stat-box" style="padding: 8px 10px;">
+                <div class="target-stat-label">95% Daily VaR</div>
+                <div class="target-stat-val mono" id="riskVar95" style="font-size: 1rem; color: #f43f5e;">-2.04%</div>
+              </div>
+              <div class="target-stat-box" style="padding: 8px 10px;">
+                <div class="target-stat-label">Max Drawdown</div>
+                <div class="target-stat-val mono" id="riskMaxDd" style="font-size: 1rem; color: #f43f5e;">-12.0%</div>
+              </div>
+              <div class="target-stat-box" style="padding: 8px 10px;">
+                <div class="target-stat-label">Sharpe Ratio</div>
+                <div class="target-stat-val mono" id="riskSharpe" style="font-size: 1rem; color: var(--bull);">1.84</div>
+              </div>
+              <div class="target-stat-box" style="padding: 8px 10px;">
+                <div class="target-stat-label">Sortino Ratio</div>
+                <div class="target-stat-val mono" id="riskSortino" style="font-size: 1rem; color: var(--cyan);">2.48</div>
+              </div>
+            </div>
+
+            <!-- Scenario Cards -->
+            <div class="scenarios-grid" id="scenariosGrid">
+              <!-- Injected by app.js -->
+            </div>
+
+            <!-- Scenario Bar Chart -->
+            <div style="margin-top: 14px;">
+              <div class="chart-container" style="height: 160px;">
+                <canvas id="chartAnalysisScenario"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Row 3: Automated AI Quantitative Analyst Report & Findings -->
+        <div class="card" style="margin-bottom: 24px;">
+          <div class="card-header">
+            <div class="card-title-group">
+              <h2 class="card-title">Automated AI Quantitative Analyst Synthesis & Trade Plan</h2>
+              <p class="card-desc">Synthesized investment rationale, upside catalysts, risk factors, and execution levels</p>
+            </div>
+            <button class="btn-action" id="btnAddToWatchlist" style="background: rgba(16, 185, 129, 0.15); border-color: rgba(16, 185, 129, 0.35); color: var(--bull);">
+              <i data-lucide="bookmark" style="width: 14px; height: 14px;"></i>
+              <span>Save to Watchlist</span>
+            </button>
+          </div>
+
+          <div class="ai-insights-grid">
+            <!-- Bullish Drivers -->
+            <div class="insight-block">
+              <div class="insight-block-header" style="color: var(--bull);">
+                <i data-lucide="trending-up" style="width: 16px; height: 16px;"></i>
+                <span>Key Bullish Catalysts & Tailwinds</span>
+              </div>
+              <ul class="insight-bullets-list bull-list" id="bullCatalystsList">
+                <!-- Injected by app.js -->
+              </ul>
+            </div>
+
+            <!-- Bearish Risks -->
+            <div class="insight-block">
+              <div class="insight-block-header" style="color: var(--bear);">
+                <i data-lucide="alert-triangle" style="width: 16px; height: 16px;"></i>
+                <span>Key Risk Headwinds & Friction Points</span>
+              </div>
+              <ul class="insight-bullets-list bear-list" id="bearRisksList">
+                <!-- Injected by app.js -->
+              </ul>
+            </div>
+          </div>
+
+          <!-- Tactical Trade Plan Action Box -->
+          <div class="action-plan-box" id="actionPlanBox">
+            <div class="action-plan-item">
+              <span>Recommended Accumulation Zone:</span>
+              <strong id="planBuyZone" style="color: var(--cyan);">$226 – $230</strong>
+            </div>
+            <div class="action-plan-item">
+              <span>Tactical Price Target:</span>
+              <strong id="planTarget" class="bull">$268.00 (+15.3%)</strong>
+            </div>
+            <div class="action-plan-item">
+              <span>Protective Stop-Loss:</span>
+              <strong id="planStopLoss" class="bear">$218.50 (-6.0%)</strong>
+            </div>
+            <div class="action-plan-item">
+              <span>Recommended Strategy Horizon:</span>
+              <strong id="planHorizon" style="color: #ffffff;">Medium-to-Long Term (6–12 Mos)</strong>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- ==========================================================================
+         TAB 6: POWER BI ARCHITECTURE & DAX SPECIFICATIONS
+         ========================================================================== -->
+    <section class="tab-view" id="tab-specs" role="tabpanel" aria-labelledby="tab-btn-specs">
+      
+      <div class="ml-hero-banner" style="background: linear-gradient(135deg, rgba(99, 102, 241, 0.1) 0%, rgba(15, 23, 42, 0.9) 100%);">
+        <div class="ml-hero-info">
+          <h2>
+            <i data-lucide="git-merge" style="color: var(--primary-light);"></i>
+            Power BI Semantic Model & Star Schema Architecture
+          </h2>
+          <p>
+            Comprehensive relational data model linking Fact tables (<code>cleaned_stock_prices</code>, <code>AAPL_FINAL_predictions</code>) 
+            with Dimension tables (<code>DimDate</code>, <code>DimCompany</code>, <code>DimSector</code>) via 1-to-many relationships.
+          </p>
+        </div>
+      </div>
+
+      <div class="dashboard-row equal-split">
+        <!-- Tables Schema -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <h2 class="card-title">Semantic Model Tables & Entity Definitions</h2>
+              <p class="card-desc">Fact and Dimension structures defined in TMDL / Power BI Desktop</p>
+            </div>
+          </div>
+          <div id="pbiTablesList" class="arch-flow-grid" style="grid-template-columns: 1fr;">
+            <!-- Injected by app.js -->
+          </div>
+        </div>
+
+        <!-- DAX Measures -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <h2 class="card-title">Core DAX Business Measures & Calculations</h2>
+              <p class="card-desc">Production DAX expressions powering KPI cards and dynamic visual filters</p>
+            </div>
+          </div>
+          <div id="pbiDaxList">
+            <!-- Injected by app.js -->
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- ==========================================================================
+       APP FOOTER
+       ========================================================================== -->
+  <footer class="app-footer">
+    <p>StockPulse AI • Stock Market Analysis & ML Prediction Dashboard Suite • Power BI Semantic Model Integration</p>
+    <p style="margin-top: 4px; color: var(--text-dim); font-size: 0.74rem;">
+      Engineered for Quantitative Research, Company Benchmarking, Risk Hedging, and Forward Machine Learning Evaluation.
+    </p>
+  </footer>
+
+  <!-- Floating App Toast -->
+  <div class="app-toast" id="appToast">
+    <i data-lucide="check-circle" style="color: var(--cyan); width: 18px; height: 18px;"></i>
+    <span id="toastMessage">Action completed successfully</span>
+  </div>
+
+  <!-- Application Scripts -->
+  <script src="js/dataset_cache.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
